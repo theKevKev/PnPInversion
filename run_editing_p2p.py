@@ -86,6 +86,8 @@ if __name__ == "__main__":
     parser.add_argument('--output_path', type=str, default="output") # the editing category that needed to run
     parser.add_argument('--edit_category_list', nargs = '+', type=str, default=["0","1","2","3","4","5","6","7","8","9"]) # the editing category that needed to run
     parser.add_argument('--edit_method_list', nargs = '+', type=str, default=["ddim+p2p"]) # the editing methods that needed to run
+    parser.add_argument('--num-ddim-steps', type=int, default=50)
+    parser.add_argument('--fp16', action='store_true', help='Load the pipeline in half precision.')
     args = parser.parse_args()
     
     rerun_exist_images=args.rerun_exist_images
@@ -94,7 +96,16 @@ if __name__ == "__main__":
     edit_category_list=args.edit_category_list
     edit_method_list=args.edit_method_list
     
-    p2p_editor=P2PEditor(edit_method_list, torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu'),num_ddim_steps=50)
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
+
+
+    dtype = torch.float16 if args.fp16 else torch.float32
+    p2p_editor=P2PEditor(edit_method_list, device, num_ddim_steps=args.num_ddim_steps, dtype=dtype)
     
     with open(f"{data_path}/mapping_file.json", "r") as f:
         editing_instruction = json.load(f)
@@ -145,4 +156,4 @@ if __name__ == "__main__":
             else:
                 print(f"skip image [{image_path}] with [{edit_method}]")
         
-        
+

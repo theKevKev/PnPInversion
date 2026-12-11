@@ -1,5 +1,5 @@
-import matplotlib.pyplot as plt
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 import numpy as np
 import PIL.Image as Image
 import torch
@@ -74,7 +74,8 @@ def image2latent(model, image):
             latents = image
         else:
             image = torch.from_numpy(image).float() / 127.5 - 1
-            image = image.permute(2, 0, 1).unsqueeze(0).to(model.device)
+            image = image.permute(2, 0, 1).unsqueeze(0)
+            image = image.to(device=model.device, dtype=getattr(model, "dtype", image.dtype))
             latents = model.encode(image)['latent_dist'].mean
             latents = latents * 0.18215
     return latents
@@ -136,20 +137,17 @@ def get_time_words_attention_alpha(prompts, num_steps,
 
 def txt_draw(text,
                 target_size=[512,512]):
-    plt.figure(dpi=300,figsize=(1,1))
-    plt.text(-0.1, 1.1, text,fontsize=3.5, wrap=True,verticalalignment="top",horizontalalignment="left")
-    plt.axis('off')
+    figure = Figure(dpi=300, figsize=(1, 1))
+    axes = figure.add_subplot()
+    axes.text(-0.1, 1.1, text, fontsize=3.5, wrap=True, verticalalignment="top", horizontalalignment="left")
+    axes.set_axis_off()
     
-    canvas = FigureCanvasAgg(plt.gcf())
+    canvas = FigureCanvasAgg(figure)
     canvas.draw()
     w, h = canvas.get_width_height()
-    buf = np.fromstring(canvas.tostring_argb(), dtype=np.uint8)
-    buf.shape = (w, h, 4)
+    buf = np.frombuffer(canvas.tostring_argb(), dtype=np.uint8).reshape(h, w, 4)
     buf = np.roll(buf, 3, axis=2)
-    image = Image.frombytes("RGBA", (w, h), buf.tostring())
-    image = image.resize(target_size,Image.ANTIALIAS)
-    image = np.asarray(image)[:,:,:3]
+    image = Image.frombytes("RGBA", (w, h), buf.tobytes())
+    image = image.resize(target_size, Image.Resampling.LANCZOS)
     
-    plt.close('all')
-    
-    return image
+    return np.asarray(image.convert("RGB"))

@@ -269,23 +269,27 @@ class LossG(torch.nn.Module):
     
 
 class MetricsCalculator:
-    def __init__(self, device) -> None:
+    def __init__(self, device, *, include_structure_distance=True) -> None:
         self.device=device
         self.clip_metric_calculator = CLIPScore(model_name_or_path="openai/clip-vit-large-patch14").to(device)
         self.psnr_metric_calculator = PeakSignalNoiseRatio(data_range=1.0).to(device)
         self.lpips_metric_calculator = LearnedPerceptualImagePatchSimilarity(net_type='squeeze').to(device)
         self.mse_metric_calculator = MeanSquaredError().to(device)
         self.ssim_metric_calculator = StructuralSimilarityIndexMeasure(data_range=1.0).to(device)
-        self.structure_distance_metric_calculator = LossG(cfg={
-                            'dino_model_name': 'dino_vitb8', # ['dino_vitb8', 'dino_vits8', 'dino_vitb16', 'dino_vits16']
-                            'dino_global_patch_size': 224,
-                            'lambda_global_cls': 10.0,
-                            'lambda_global_ssim': 1.0,
-                            'lambda_global_identity': 1.0,
-                            'entire_A_every':75,
-                            'lambda_entire_cls':10,
-                            'lambda_entire_ssim':1.0
-                        },device=device)
+        if include_structure_distance:
+            self.structure_distance_metric_calculator = LossG(
+                cfg={
+                    'dino_model_name': 'dino_vitb8',
+                    'dino_global_patch_size': 224,
+                    'lambda_global_cls': 10.0,
+                    'lambda_global_ssim': 1.0,
+                    'lambda_global_identity': 1.0,
+                    'entire_A_every': 75,
+                    'lambda_entire_cls': 10,
+                    'lambda_entire_ssim': 1.0,
+                },
+                device=device,
+            )
     
     def calculate_clip_similarity(self, img, txt, mask=None):
         img = np.array(img)

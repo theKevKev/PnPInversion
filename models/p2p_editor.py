@@ -10,7 +10,7 @@ from PIL import Image
 import numpy as np
 
 class P2PEditor:
-    def __init__(self, method_list, device, num_ddim_steps=50) -> None:
+    def __init__(self, method_list, device, num_ddim_steps=50, dtype=None) -> None:
         self.device=device
         self.method_list=method_list
         self.num_ddim_steps=num_ddim_steps
@@ -21,7 +21,7 @@ class P2PEditor:
                                     clip_sample=False,
                                     set_alpha_to_one=False)
         self.ldm_stable = StableDiffusionPipeline.from_pretrained(
-            "CompVis/stable-diffusion-v1-4", scheduler=self.scheduler).to(device)
+            "CompVis/stable-diffusion-v1-4", scheduler=self.scheduler, torch_dtype=dtype).to(device)
         self.ldm_stable.scheduler.set_timesteps(self.num_ddim_steps)
 
         

@@ -5,3 +5,16 @@ output
 *.csv
 *.out
 *.bash
+
+# Model weights and local caches
+checkpoints/
+weights/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.onnx
+.DS_Store
+.ipynb_checkpoints/
+.venv*/

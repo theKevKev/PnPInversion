@@ -116,7 +116,7 @@ class LocalBlend:
             if self.substruct_layers is not None:
                 maps_sub = ~self.get_mask(maps, self.substruct_layers, False)
                 mask = mask * maps_sub
-            mask = mask.float()
+            mask = mask.to(dtype=x_t.dtype)
             x_t = x_t[:1] + mask * (x_t - x_t[:1])
         return x_t
 
@@ -382,14 +382,16 @@ def make_controller(pipeline,
                                       cross_replace_steps=cross_replace_steps, 
                                       self_replace_steps=self_replace_steps, 
                                       local_blend=lb,
-                                      tokenizer=pipeline.tokenizer)
+                                      tokenizer=pipeline.tokenizer,
+                                      device=device)
     else:
         controller = AttentionRefine(prompts, 
                                      num_ddim_steps, 
                                      cross_replace_steps=cross_replace_steps, 
                                      self_replace_steps=self_replace_steps, 
                                      local_blend=lb,
-                                     tokenizer=pipeline.tokenizer)
+                                     tokenizer=pipeline.tokenizer,
+                                     device=device)
     if equilizer_params is not None:
         eq = get_equalizer(prompts[1], 
                            equilizer_params["words"], 
@@ -401,5 +403,6 @@ def make_controller(pipeline,
                                        self_replace_steps=self_replace_steps, 
                                        equalizer=eq, 
                                        local_blend=lb, 
-                                       controller=controller)
+                                       controller=controller,
+                                       device=device)
     return controller
